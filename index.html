@@ -170,7 +170,7 @@ async function enter(u){if(entered)return;let p;try{p=await db.collection("users
 if(!p.exists){toast("الحساب غير مفعّل. تواصل مع الأدمن");auth.signOut();return}
 const d=p.data();role=d.role;me={name:d.name,phone:d.phone||"",uid:u.uid};entered=true;
 $("#login").style.display="none";$("#app").style.display="grid";$$(".adm").forEach(e=>e.style.display=role=="admin"?"":"none");
-$("#ht").textContent=role=="admin"?"لوحة الأدمن":"فرد أمن: "+me.name;$("#l1").textContent=role=="admin"?"إجمالي المنافذ":"منافذي";
+$("#ht").textContent=role=="admin"?"لوحة الأدمن":"فرد أمن: "+me.name;$("#l1").textContent="إجمالي المنافذ";
 initMap();listen();render();bellu();lists();setTimeout(()=>{map.invalidateSize();map.fitBounds(EG)},150)}
 $("#out").onclick=async()=>{try{await auth.signOut()}catch{}location.reload()};
 $("#nav").onclick=e=>{const p=e.target.dataset.p;if(!p)return;$$(".pane").forEach(x=>x.style.display=x.id==p?"":"none");$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.p==p));if(p=="p4"){$("#nt").checked=set.nt;$("#snd").checked=set.snd}};
@@ -188,11 +188,11 @@ const dir=o=>`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.ln
 pop=o=>`<div dir="rtl" style="font-family:Cairo"><b>${esc(o.name)}</b><br>${esc(o.acts.join("، "))}<br>الحالة: ${esc(o.status)}<br>${esc(o.addr)}${o.landmark?"<br>علامة: "+esc(o.landmark):""}<div style="display:flex;gap:6px;margin-top:8px">${contact(o)}<a class="ib rd" href="${dir(o)}" target="_blank" rel="noopener" aria-label="اتجاهات">${I("route")}</a></div></div>`;
 const own=o=>role=="admin"||o.uid===me.uid;
 const km=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
-function vis(){const q=$("#lf").value.trim(),f=$("#fs").value;let v=O.filter(o=>own(o)&&(!f||o.status==f)&&(!q||(o.name+o.gov+o.acts.join(" ")+o.addr+o.phone+o.landmark).includes(q)));
+function vis(){const q=$("#lf").value.trim(),f=$("#fs").value;let v=O.filter(o=>(!f||o.status==f)&&(!q||(o.name+o.gov+o.acts.join(" ")+o.addr+o.phone+o.landmark).includes(q)));
 if(here){v.forEach(o=>o._d=km(here[0],here[1],o.lat,o.lng));v.sort((a,b)=>a._d-b._d)}return v}
-function render(){if(!map)return;const base=O.filter(own);$("#s1").textContent=base.length;$("#s2").textContent=base.filter(o=>o.status=="يعمل").length;$("#s3").textContent=G.length;
+function render(){if(!map)return;const base=O;$("#s1").textContent=base.length;$("#s2").textContent=base.filter(o=>o.status=="يعمل").length;$("#s3").textContent=G.length;
 const v=vis();cl.clearLayers();mk={};v.forEach(o=>{const m=L.marker([o.lat,o.lng],{icon:ic(o.status),title:o.name}).bindPopup(pop(o));mk[o.id]=m;cl.addLayer(m)});
-$("#list").innerHTML=v.length?v.map(o=>`<div class="item s-${SK[o.status]||"ok"}"><h4>${esc(o.name)}</h4><small>${esc(o.acts.join("، "))} • ${esc(o.status)}${here&&o._d!=null?" • "+o._d.toFixed(1)+" كم":""}</small><br><small>${esc(o.gov)} ${esc(o.addr)}</small>${o.landmark?`<br><small>علامة: ${esc(o.landmark)}</small>`:""}${role=="admin"&&o.by?`<br><small>سجّله: ${esc(o.by)}</small>`:""}
+$("#list").innerHTML=v.length?v.map(o=>`<div class="item s-${SK[o.status]||"ok"}"><h4>${esc(o.name)}</h4><small>${esc(o.acts.join("، "))} • ${esc(o.status)}${here&&o._d!=null?" • "+o._d.toFixed(1)+" كم":""}</small><br><small>${esc(o.gov)} ${esc(o.addr)}</small>${o.landmark?`<br><small>علامة: ${esc(o.landmark)}</small>`:""}${o.by?`<br><small>سجّله: ${esc(o.by)}</small>`:""}
 <div class="row">${contact(o)}<button class="ib" data-z="${o.id}" aria-label="على الخريطة">${I("map")}</button><a class="ib rd" href="${dir(o)}" target="_blank" rel="noopener" aria-label="اتجاهات">${I("route")}</a>${own(o)?`<button class="ib" data-e="${o.id}" aria-label="تعديل">${I("edit")}</button>`:""}${role=="admin"?`<button class="ib rd" data-d="${o.id}" aria-label="حذف">${I("trash")}</button>`:""}</div></div>`).join(""):"<p style='color:var(--mut)'>لا توجد منافذ. اضغط «تسجيل منفذ» للبدء.</p>"}
 function fly(id){const o=O.find(x=>x.id==id);if(!o)return;map.flyTo([o.lat,o.lng],17);setTimeout(()=>mk[o.id]&&cl.zoomToShowLayer(mk[o.id],()=>mk[o.id].openPopup()),900);if(innerWidth<820)scrollTo(0,0)}
 $("#list").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.z)fly(d.z);if(d.e)openO(+d.e);if(d.d&&confirm("حذف هذا المنفذ؟")){O=O.filter(x=>x.id!=d.d);sv("mm_o",O);cdel("outlets",d.d);render()}};
@@ -279,7 +279,7 @@ async function initFb(){const c=cfg();if(!c.apiKey||/^PASTE/.test(c.apiKey)||!c.
 try{const b="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-";for(const m of["app","auth","firestore"])await loadJs(b+m+"-compat.js");
 firebase.initializeApp(c);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(u=>{if(u&&!signing)enter(u)});$("#fbs").textContent="مشروع: "+c.projectId}catch{toast("تعذر تحميل Firebase، تحقق من الإنترنت")}}
 function listen(){const E=e=>toast(fbErr(e));
-(role=="admin"?db.collection("outlets"):db.collection("outlets").where("uid","==",me.uid)).onSnapshot(sn=>{O=sn.docs.map(d=>norm(d.data()));render()},E);
+db.collection("outlets").onSnapshot(sn=>{O=sn.docs.map(d=>norm(d.data()));render()},E);
 db.collection("msgs").orderBy("id","desc").limit(20).onSnapshot(sn=>{M=sn.docs.map(d=>d.data());const m=M[0];if(m&&m.id>ld("mm_ms",0)&&Date.now()-m.id<2592e5&&$("#mo")._id!=m.id)showMsg(m);lists()},E);
 db.collection("config").doc("acts").onSnapshot(d=>{CA=d.exists?d.data().l||[]:[]},()=>{});
 if(role=="admin"){db.collection("users").where("role","==","guard").onSnapshot(sn=>{G=sn.docs.map(d=>({...d.data(),uid:d.id}));lists();render()},E);
